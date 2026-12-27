@@ -14,7 +14,8 @@ import {
   LayoutDashboard,
   Building2,
   RefreshCw,
-  Boxes
+  Boxes,
+  TrendingUp
 } from "lucide-react";
 
 import { useAuth } from "./context/AuthContext";
@@ -34,6 +35,8 @@ import Client from "./components/Client";
 import ClientDetail from "./components/ClientDetail";
 import Sales from "./components/Sales";
 import Chembur from "./components/Chembur";
+import Income from "./components/Income";
+import IncomeClientDetail from "./components/IncomeClientDetail";
 
 import "../src/App.css";
 
@@ -215,6 +218,14 @@ const Dashboard = () => {
       icon: MapPin,
       color: "#0d9488",
       bg: "#f0fdfa"
+    },
+    {
+      title: "Income & Profit",
+      description: "Calculate sales profit and track today's client earnings.",
+      path: "/admin/income",
+      icon: TrendingUp,
+      color: "#16a34a",
+      bg: "#dcfce7"
     },
     {
       title: "Settings",
@@ -529,6 +540,10 @@ const AdminRoutes = () => {
           <Route path="sales" element={<Sales />} />
 
           <Route path="chembur" element={<Chembur />} />
+
+          <Route path="income" element={<Income />} />
+
+          <Route path="income/client/:clientKey" element={<IncomeClientDetail />} />
 
           <Route path="settings" element={<SettingsPage />} />
 

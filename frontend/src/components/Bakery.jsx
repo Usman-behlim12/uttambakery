@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import "../css/Bakery.css";
 import { authFetch } from "../utils/auth";
-import { matchesSearchQuery, normalizeFilterText } from "../utils/filters";
+import { matchesSearchQuery } from "../utils/filters";
 import ModalDialog from "./ModalDialog";
 import ModuleFilterBar from "./ModuleFilterBar";
 
@@ -24,46 +24,23 @@ const Bakery = () => {
     const [formModalOpen, setFormModalOpen] = useState(false);
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [ownerFilter, setOwnerFilter] = useState("");
-
-    const ownerOptions = useMemo(() => {
-        const seen = new Map();
-        for (const b of bakeries) {
-            const owner = (b.ownerName || "").trim();
-            if (!owner) continue;
-            const key = normalizeFilterText(owner);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: owner });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [bakeries]);
 
     const filteredBakeries = useMemo(
         () =>
-            bakeries.filter((bakery) => {
-                if (
-                    ownerFilter &&
-                    normalizeFilterText(bakery.ownerName) !== ownerFilter
-                ) {
-                    return false;
-                }
-                return matchesSearchQuery(searchQuery, [
+            bakeries.filter((bakery) =>
+                matchesSearchQuery(searchQuery, [
                     bakery.id,
                     bakery.bakeryName,
                     bakery.ownerName,
                     bakery.number
-                ]);
-            }),
-        [bakeries, ownerFilter, searchQuery]
+                ])
+            ),
+        [bakeries, searchQuery]
     );
 
-    const hasActiveFilters = Boolean(searchQuery.trim() || ownerFilter);
+    const hasActiveFilters = Boolean(searchQuery.trim());
     const clearFilters = () => {
         setSearchQuery("");
-        setOwnerFilter("");
     };
 
     // GET ALL BAKERIES
@@ -251,17 +228,7 @@ const Bakery = () => {
             <ModuleFilterBar
                 searchValue={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchPlaceholder="Search bakery name, owner name, phone, or ID..."
-                selects={[
-                    {
-                        id: "owner",
-                        label: "Owner",
-                        value: ownerFilter,
-                        onChange: setOwnerFilter,
-                        placeholder: "All Owners",
-                        options: ownerOptions
-                    }
-                ]}
+                searchPlaceholder="Global search (bakery name, owner name, phone, or ID)..."
                 hasActiveFilters={hasActiveFilters}
                 onClear={clearFilters}
                 summaryText={`Showing ${filteredBakeries.length} of ${bakeries.length} bakeries`}

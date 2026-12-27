@@ -16,11 +16,7 @@ import {
     syncPermanentVehicleHistory,
     upsertPermanentVehicleRecord
 } from "../utils/vehicleStock";
-import {
-    matchesDateRange,
-    matchesSearchQuery,
-    normalizeFilterText
-} from "../utils/filters";
+import { matchesDateRange, matchesSearchQuery } from "../utils/filters";
 import { authFetch } from "../utils/auth";
 
 const VEHICLE_API_URL = "http://localhost:8081/api/vehicle";
@@ -82,8 +78,6 @@ const Vehicle = () => {
     );
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [driverFilter, setDriverFilter] = useState("");
-    const [productFilter, setProductFilter] = useState("");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
 
@@ -92,64 +86,8 @@ const Vehicle = () => {
         [vehicles]
     );
 
-    const driverOptions = useMemo(() => {
-        const seen = new Map();
-        for (const group of [...permanentGroups, ...groupedVehicles]) {
-            const name = (group?.primary?.driverName || "").trim();
-            if (!name) continue;
-            const key = normalizeFilterText(name);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: name });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [permanentGroups, groupedVehicles]);
-
-    const productFilterOptions = useMemo(() => {
-        const seen = new Map();
-        for (const p of products) {
-            const name = (p?.name || "").trim();
-            if (!name) continue;
-            const key = normalizeFilterText(name);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: name });
-            }
-        }
-        for (const group of [...permanentGroups, ...groupedVehicles]) {
-            for (const item of group.items || []) {
-                const name = (item?.type || item?.product?.name || "").trim();
-                if (!name) continue;
-                const key = normalizeFilterText(name);
-                if (!seen.has(key)) {
-                    seen.set(key, { value: key, label: name });
-                }
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [products, permanentGroups, groupedVehicles]);
-
     const matchesVehicleGroupFilter = (group) => {
         const primary = group?.primary || {};
-        if (
-            driverFilter &&
-            normalizeFilterText(primary.driverName) !== driverFilter
-        ) {
-            return false;
-        }
-        if (
-            productFilter &&
-            !(group.items || []).some(
-                (item) =>
-                    normalizeFilterText(item?.type || item?.product?.name) ===
-                    productFilter
-            )
-        ) {
-            return false;
-        }
         if (!matchesDateRange(primary.createdAt, dateFrom, dateTo)) {
             return false;
         }
@@ -175,12 +113,10 @@ const Vehicle = () => {
     );
 
     const hasActiveFilters = Boolean(
-        searchQuery.trim() || driverFilter || productFilter || dateFrom || dateTo
+        searchQuery.trim() || dateFrom || dateTo
     );
     const clearFilters = () => {
         setSearchQuery("");
-        setDriverFilter("");
-        setProductFilter("");
         setDateFrom("");
         setDateTo("");
     };
@@ -697,25 +633,7 @@ const Vehicle = () => {
             <ModuleFilterBar
                 searchValue={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchPlaceholder="Search driver, owner, product, or entry ID..."
-                selects={[
-                    {
-                        id: "driver",
-                        label: "Driver / Gaadi",
-                        value: driverFilter,
-                        onChange: setDriverFilter,
-                        placeholder: "All Drivers",
-                        options: driverOptions
-                    },
-                    {
-                        id: "product",
-                        label: "Product Type",
-                        value: productFilter,
-                        onChange: setProductFilter,
-                        placeholder: "All Products",
-                        options: productFilterOptions
-                    }
-                ]}
+                searchPlaceholder="Global search (driver, owner, product, or entry ID)..."
                 dateRange={{
                     fromValue: dateFrom,
                     toValue: dateTo,

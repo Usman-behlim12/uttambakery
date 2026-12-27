@@ -27,11 +27,7 @@ import {
     downloadClientMonthlyStatementPdf,
     filterDeliveriesForClient
 } from "../utils/clientLedger";
-import {
-    matchesDateRange,
-    matchesSearchQuery,
-    normalizeFilterText
-} from "../utils/filters";
+import { matchesDateRange, matchesSearchQuery } from "../utils/filters";
 import SalesSlipModal from "./SalesSlipModal";
 import ModalDialog from "./ModalDialog";
 import ModuleFilterBar from "./ModuleFilterBar";
@@ -62,7 +58,6 @@ const ClientDetail = () => {
     const [selectedArchiveMonth, setSelectedArchiveMonth] = useState(null);
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [productFilter, setProductFilter] = useState("");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
 
@@ -127,34 +122,9 @@ const ClientDetail = () => {
 
     const { currentMonthLabel, currentSummary, pastMonths } = ledger;
 
-    const ledgerProductOptions = useMemo(() => {
-        const seen = new Map();
-        for (const p of currentSummary.productBreakdown || []) {
-            const name = (p.productName || "").trim();
-            if (!name) continue;
-            const key = normalizeFilterText(name);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: name });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [currentSummary.productBreakdown]);
-
     const filteredCurrentDeliveries = useMemo(
         () =>
             (currentSummary.groupedDeliveries || []).filter((group) => {
-                if (
-                    productFilter &&
-                    !(group.items || []).some(
-                        (item) =>
-                            normalizeFilterText(item?.metrics?.productLabel) ===
-                            productFilter
-                    )
-                ) {
-                    return false;
-                }
                 if (!matchesDateRange(group.primary?.createdAt, dateFrom, dateTo)) {
                     return false;
                 }
@@ -167,7 +137,7 @@ const ClientDetail = () => {
                     ...itemLabels
                 ]);
             }),
-        [currentSummary.groupedDeliveries, productFilter, dateFrom, dateTo, searchQuery]
+        [currentSummary.groupedDeliveries, dateFrom, dateTo, searchQuery]
     );
 
     const filteredTotals = useMemo(
@@ -183,11 +153,10 @@ const ClientDetail = () => {
     );
 
     const hasActiveFilters = Boolean(
-        searchQuery.trim() || productFilter || dateFrom || dateTo
+        searchQuery.trim() || dateFrom || dateTo
     );
     const clearFilters = () => {
         setSearchQuery("");
-        setProductFilter("");
         setDateFrom("");
         setDateTo("");
     };
@@ -424,17 +393,7 @@ const ClientDetail = () => {
                 <ModuleFilterBar
                     searchValue={searchQuery}
                     onSearchChange={setSearchQuery}
-                    searchPlaceholder="Search bill no, delivered by, or product..."
-                    selects={[
-                        {
-                            id: "product",
-                            label: "Product Type",
-                            value: productFilter,
-                            onChange: setProductFilter,
-                            placeholder: "All Products",
-                            options: ledgerProductOptions
-                        }
-                    ]}
+                    searchPlaceholder="Global search (bill no, delivered by, or product)..."
                     dateRange={{
                         fromValue: dateFrom,
                         toValue: dateTo,

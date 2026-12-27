@@ -102,8 +102,6 @@ const Sales = ({ branchMode = "sales" }) => {
     const [productsModalIds, setProductsModalIds] = useState(null);
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [clientFilter, setClientFilter] = useState("");
-    const [productFilter, setProductFilter] = useState("");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
 
@@ -136,53 +134,10 @@ const Sales = ({ branchMode = "sales" }) => {
         [deliveries]
     );
 
-    const clientFilterOptions = useMemo(
-        () =>
-            groupedClients
-                .map((g) => ({
-                    value: g.key,
-                    label: g.primary?.name || `Client #${g.primary?.id}`
-                }))
-                .sort((a, b) => a.label.localeCompare(b.label)),
-        [groupedClients]
-    );
-
-    const productFilterOptions = useMemo(() => {
-        const seen = new Map();
-        for (const p of products) {
-            const name = (p?.name || "").trim();
-            if (!name) continue;
-            const key = normalizeFilterText(name);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: name });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [products]);
-
     const filteredDeliveries = useMemo(
         () =>
             groupedDeliveries.filter((group) => {
                 const client = group.primary?.client || {};
-                if (
-                    clientFilter &&
-                    getClientIdentityKey(client) !== clientFilter
-                ) {
-                    return false;
-                }
-                if (
-                    productFilter &&
-                    !(group.items || []).some(
-                        (item) =>
-                            normalizeFilterText(
-                                item?.product?.name || item?.metrics?.productLabel
-                            ) === productFilter
-                    )
-                ) {
-                    return false;
-                }
                 if (
                     !matchesDateRange(group.primary?.createdAt, dateFrom, dateTo)
                 ) {
@@ -201,7 +156,7 @@ const Sales = ({ branchMode = "sales" }) => {
                     ...itemKeywords
                 ]);
             }),
-        [groupedDeliveries, clientFilter, productFilter, dateFrom, dateTo, searchQuery]
+        [groupedDeliveries, dateFrom, dateTo, searchQuery]
     );
 
     const filteredTotals = useMemo(
@@ -217,12 +172,10 @@ const Sales = ({ branchMode = "sales" }) => {
     );
 
     const hasActiveFilters = Boolean(
-        searchQuery.trim() || clientFilter || productFilter || dateFrom || dateTo
+        searchQuery.trim() || dateFrom || dateTo
     );
     const clearFilters = () => {
         setSearchQuery("");
-        setClientFilter("");
-        setProductFilter("");
         setDateFrom("");
         setDateTo("");
     };
@@ -825,25 +778,7 @@ const Sales = ({ branchMode = "sales" }) => {
             <ModuleFilterBar
                 searchValue={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchPlaceholder="Search client, phone, delivered by, product, or bill ID..."
-                selects={[
-                    {
-                        id: "client",
-                        label: "Client",
-                        value: clientFilter,
-                        onChange: setClientFilter,
-                        placeholder: "All Clients",
-                        options: clientFilterOptions
-                    },
-                    {
-                        id: "product",
-                        label: "Product Type",
-                        value: productFilter,
-                        onChange: setProductFilter,
-                        placeholder: "All Products",
-                        options: productFilterOptions
-                    }
-                ]}
+                searchPlaceholder="Global search (client, phone, delivered by, product, or bill ID)..."
                 dateRange={{
                     fromValue: dateFrom,
                     toValue: dateTo,

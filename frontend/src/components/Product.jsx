@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import "../css/product.css";
 import { authFetch } from "../utils/auth";
-import { matchesSearchQuery, normalizeFilterText } from "../utils/filters";
+import { matchesDateRange, matchesSearchQuery } from "../utils/filters";
 import ModalDialog from "./ModalDialog";
 import ModuleFilterBar from "./ModuleFilterBar";
 
@@ -24,61 +24,13 @@ const Product = () => {
     const [formModalOpen, setFormModalOpen] = useState(false);
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [bakeryFilter, setBakeryFilter] = useState("");
-    const [weightFilter, setWeightFilter] = useState("");
-
-    const bakeryOptions = useMemo(() => {
-        const seen = new Map();
-        for (const b of bakeries) {
-            if (!b?.id) continue;
-            seen.set(String(b.id), {
-                value: String(b.id),
-                label: b.bakeryName || `Bakery #${b.id}`
-            });
-        }
-        for (const p of products) {
-            const bId = p.bakery?.id ?? p.bakeryId;
-            const bName = p.bakery?.bakeryName;
-            if (bId && !seen.has(String(bId))) {
-                seen.set(String(bId), {
-                    value: String(bId),
-                    label: bName || `Bakery #${bId}`
-                });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [bakeries, products]);
-
-    const weightOptions = useMemo(() => {
-        const seen = new Map();
-        for (const p of products) {
-            const weight = (p.weightofbox || "").toString().trim();
-            if (!weight) continue;
-            const key = normalizeFilterText(weight);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: weight });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [products]);
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
 
     const filteredProducts = useMemo(
         () =>
             products.filter((product) => {
-                const prodBakeryId = String(
-                    product.bakery?.id ?? product.bakeryId ?? ""
-                );
-                if (bakeryFilter && prodBakeryId !== bakeryFilter) {
-                    return false;
-                }
-                if (
-                    weightFilter &&
-                    normalizeFilterText(product.weightofbox) !== weightFilter
-                ) {
+                if (!matchesDateRange(product.createdAt, dateFrom, dateTo)) {
                     return false;
                 }
                 return matchesSearchQuery(searchQuery, [
@@ -88,16 +40,16 @@ const Product = () => {
                     product.bakery?.bakeryName
                 ]);
             }),
-        [products, bakeryFilter, weightFilter, searchQuery]
+        [products, dateFrom, dateTo, searchQuery]
     );
 
     const hasActiveFilters = Boolean(
-        searchQuery.trim() || bakeryFilter || weightFilter
+        searchQuery.trim() || dateFrom || dateTo
     );
     const clearFilters = () => {
         setSearchQuery("");
-        setBakeryFilter("");
-        setWeightFilter("");
+        setDateFrom("");
+        setDateTo("");
     };
 
     // GET ALL PRODUCTS
@@ -289,25 +241,13 @@ const Product = () => {
             <ModuleFilterBar
                 searchValue={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchPlaceholder="Search product name, weight, bakery, or ID..."
-                selects={[
-                    {
-                        id: "bakery",
-                        label: "Bakery",
-                        value: bakeryFilter,
-                        onChange: setBakeryFilter,
-                        placeholder: "All Bakeries",
-                        options: bakeryOptions
-                    },
-                    {
-                        id: "weight",
-                        label: "Box Weight",
-                        value: weightFilter,
-                        onChange: setWeightFilter,
-                        placeholder: "All Weights",
-                        options: weightOptions
-                    }
-                ]}
+                searchPlaceholder="Global search (product name, weight, bakery, or ID)..."
+                dateRange={{
+                    fromValue: dateFrom,
+                    toValue: dateTo,
+                    onFromChange: setDateFrom,
+                    onToChange: setDateTo
+                }}
                 hasActiveFilters={hasActiveFilters}
                 onClear={clearFilters}
                 summaryText={`Showing ${filteredProducts.length} of ${products.length} products`}

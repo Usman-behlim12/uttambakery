@@ -7,11 +7,7 @@ import ModuleFilterBar from "./ModuleFilterBar";
 import { authFetch } from "../utils/auth";
 import { useAuth } from "../context/AuthContext";
 import { groupVehicleEntries } from "../utils/vehicleSlipPdf";
-import {
-    matchesDateRange,
-    matchesSearchQuery,
-    normalizeFilterText
-} from "../utils/filters";
+import { matchesDateRange, matchesSearchQuery } from "../utils/filters";
 import {
     deductVehicleStock,
     formatVehicleDropdownLabel,
@@ -60,8 +56,6 @@ const Chembur = () => {
     const [savingDelivery, setSavingDelivery] = useState(false);
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [productFilter, setProductFilter] = useState("");
-    const [stockStatusFilter, setStockStatusFilter] = useState("");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
 
@@ -171,45 +165,9 @@ const Chembur = () => {
         [deliveries]
     );
 
-    const productFilterOptions = useMemo(() => {
-        const seen = new Map();
-        for (const p of products) {
-            const name = (p?.name || "").trim();
-            if (!name) continue;
-            const key = normalizeFilterText(name);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: name });
-            }
-        }
-        for (const item of [...deliveries, ...entries]) {
-            const name = (item?.type || "").trim();
-            if (!name) continue;
-            const key = normalizeFilterText(name);
-            if (!seen.has(key)) {
-                seen.set(key, { value: key, label: name });
-            }
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [products, deliveries, entries]);
-
     const filteredDeliveries = useMemo(
         () =>
             deliveries.filter((item) => {
-                if (
-                    productFilter &&
-                    normalizeFilterText(item.type) !== productFilter
-                ) {
-                    return false;
-                }
-                const boxStock = Number(item.boxstock) || 0;
-                if (stockStatusFilter === "in_stock" && boxStock <= 0) {
-                    return false;
-                }
-                if (stockStatusFilter === "out_of_stock" && boxStock > 0) {
-                    return false;
-                }
                 if (
                     !matchesDateRange(
                         item.date || item.createdAt,
@@ -226,18 +184,12 @@ const Chembur = () => {
                     item.boxstock
                 ]);
             }),
-        [deliveries, productFilter, stockStatusFilter, dateFrom, dateTo, searchQuery]
+        [deliveries, dateFrom, dateTo, searchQuery]
     );
 
     const filteredEntries = useMemo(
         () =>
             entries.filter((entry) => {
-                if (
-                    productFilter &&
-                    normalizeFilterText(entry.type) !== productFilter
-                ) {
-                    return false;
-                }
                 if (
                     !matchesDateRange(
                         entry.date || entry.createdAt,
@@ -253,7 +205,7 @@ const Chembur = () => {
                     entry.box
                 ]);
             }),
-        [entries, productFilter, dateFrom, dateTo, searchQuery]
+        [entries, dateFrom, dateTo, searchQuery]
     );
 
     const filteredDeliveryStock = useMemo(
@@ -277,16 +229,10 @@ const Chembur = () => {
     );
 
     const hasActiveFilters = Boolean(
-        searchQuery.trim() ||
-            productFilter ||
-            stockStatusFilter ||
-            dateFrom ||
-            dateTo
+        searchQuery.trim() || dateFrom || dateTo
     );
     const clearFilters = () => {
         setSearchQuery("");
-        setProductFilter("");
-        setStockStatusFilter("");
         setDateFrom("");
         setDateTo("");
     };
@@ -801,31 +747,7 @@ const Chembur = () => {
             <ModuleFilterBar
                 searchValue={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchPlaceholder="Search product type or entry ID..."
-                selects={[
-                    {
-                        id: "product",
-                        label: "Product Type",
-                        value: productFilter,
-                        onChange: setProductFilter,
-                        placeholder: "All Product Types",
-                        options: productFilterOptions
-                    },
-                    {
-                        id: "stockStatus",
-                        label: "Stock Status",
-                        value: stockStatusFilter,
-                        onChange: setStockStatusFilter,
-                        placeholder: "All Stock",
-                        options: [
-                            { value: "in_stock", label: "In Stock (>0 Boxes)" },
-                            {
-                                value: "out_of_stock",
-                                label: "Out of Stock (0 Boxes)"
-                            }
-                        ]
-                    }
-                ]}
+                searchPlaceholder="Global search (product type, rate, boxes, or entry ID)..."
                 dateRange={{
                     fromValue: dateFrom,
                     toValue: dateTo,

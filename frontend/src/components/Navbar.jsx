@@ -10,6 +10,7 @@ import {
     Users,
     ShoppingCart,
     MapPin,
+    TrendingUp,
     Settings,
     LogOut,
     Menu,
@@ -34,6 +35,7 @@ const Navbar = () => {
         { name: "Customers", path: "/admin/customers", icon: Users },
         { name: "Sales", path: "/admin/sales", icon: ShoppingCart },
         { name: "Chembur", path: "/admin/chembur", icon: MapPin },
+        { name: "Income", path: "/admin/income", icon: TrendingUp },
         { name: "Settings", path: "/admin/settings", icon: Settings }
     ];
 

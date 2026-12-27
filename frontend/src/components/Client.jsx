@@ -13,7 +13,7 @@ import {
     formatMonthLabel,
     getCurrentMonthKey
 } from "../utils/clientLedger";
-import { matchesSearchQuery, normalizeFilterText } from "../utils/filters";
+import { matchesDateRange, matchesSearchQuery } from "../utils/filters";
 
 const API_URL = "http://localhost:8081/api/clients";
 const PRODUCT_API = "http://localhost:8081/api/products/showAll";
@@ -61,8 +61,8 @@ const Client = () => {
     const [formModalOpen, setFormModalOpen] = useState(false);
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [productFilter, setProductFilter] = useState("");
-    const [activityFilter, setActivityFilter] = useState("");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
 
     // ================= FETCH CLIENTS =================
 
@@ -433,19 +433,6 @@ const Client = () => {
 
     const activeMonthLabel = formatMonthLabel(getCurrentMonthKey());
 
-    const productFilterOptions = useMemo(() => {
-        const seen = new Map();
-        for (const p of products) {
-            const label = getProductName(p);
-            const key = normalizeFilterText(label);
-            if (!key || seen.has(key)) continue;
-            seen.set(key, { value: key, label });
-        }
-        return Array.from(seen.values()).sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
-    }, [products]);
-
     const clientCardEntries = useMemo(
         () =>
             groupedClients.map((group) => {
@@ -459,33 +446,19 @@ const Client = () => {
                     clientDeliveries,
                     clientKey
                 );
-                return { group, client, currentSummary };
+                return { group, client, clientDeliveries, currentSummary };
             }),
         [groupedClients, deliveries]
     );
 
     const filteredClientCards = useMemo(
         () =>
-            clientCardEntries.filter(({ group, client, currentSummary }) => {
+            clientCardEntries.filter(({ group, client, clientDeliveries }) => {
                 if (
-                    productFilter &&
-                    !group.some(
-                        (item) =>
-                            normalizeFilterText(getProductName(item.product)) ===
-                            productFilter
+                    (dateFrom || dateTo) &&
+                    !clientDeliveries.some((d) =>
+                        matchesDateRange(d.createdAt, dateFrom, dateTo)
                     )
-                ) {
-                    return false;
-                }
-                if (
-                    activityFilter === "active" &&
-                    currentSummary.totalBoxes <= 0
-                ) {
-                    return false;
-                }
-                if (
-                    activityFilter === "inactive" &&
-                    currentSummary.totalBoxes > 0
                 ) {
                     return false;
                 }
@@ -500,16 +473,16 @@ const Client = () => {
                     ...rateProductNames
                 ]);
             }),
-        [clientCardEntries, productFilter, activityFilter, searchQuery]
+        [clientCardEntries, dateFrom, dateTo, searchQuery]
     );
 
     const hasActiveFilters = Boolean(
-        searchQuery.trim() || productFilter || activityFilter
+        searchQuery.trim() || dateFrom || dateTo
     );
     const clearFilters = () => {
         setSearchQuery("");
-        setProductFilter("");
-        setActivityFilter("");
+        setDateFrom("");
+        setDateTo("");
     };
 
     // ================= UI =================
@@ -548,34 +521,13 @@ const Client = () => {
             <ModuleFilterBar
                 searchValue={searchQuery}
                 onSearchChange={setSearchQuery}
-                searchPlaceholder="Search client name, phone, address, or product..."
-                selects={[
-                    {
-                        id: "product",
-                        label: "Configured Product",
-                        value: productFilter,
-                        onChange: setProductFilter,
-                        placeholder: "All Products",
-                        options: productFilterOptions
-                    },
-                    {
-                        id: "activity",
-                        label: `${activeMonthLabel} Activity`,
-                        value: activityFilter,
-                        onChange: setActivityFilter,
-                        placeholder: "All Clients",
-                        options: [
-                            {
-                                value: "active",
-                                label: "Active This Month (>0 Boxes)"
-                            },
-                            {
-                                value: "inactive",
-                                label: "No Sales This Month"
-                            }
-                        ]
-                    }
-                ]}
+                searchPlaceholder="Global search (client name, phone, address, or product)..."
+                dateRange={{
+                    fromValue: dateFrom,
+                    toValue: dateTo,
+                    onFromChange: setDateFrom,
+                    onToChange: setDateTo
+                }}
                 hasActiveFilters={hasActiveFilters}
                 onClear={clearFilters}
                 summaryText={`Showing ${filteredClientCards.length} of ${groupedClients.length} clients`}
